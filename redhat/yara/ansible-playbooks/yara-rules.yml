@@ -1,0 +1,46 @@
+---
+- name: Playbook to setup yara-forge and move rules
+  hosts: all
+  become: true
+  tasks:
+    - name: Create /tmp/yara directory
+      file:
+        path: /tmp/yara
+        state: directory
+
+    - name: Create /tmp/yara/downloads directory
+      file:
+        path: /tmp/yara/downloads
+        state: directory
+
+    - name: Create /tmp/yara/downloads/yara-forge directory
+      file:
+        path: /tmp/yara/downloads/yara-forge
+        state: directory
+
+    - name: Download yara-forge latest release
+      get_url:
+        url: https://github.com/YARAHQ/yara-forge/releases/latest/download/yara-forge-rules-core.zip
+        dest: /tmp/yara/downloads/yara-forge/yara-forge-rules-core.zip
+
+    - name: Unzip yara-forge-rules-core.zip
+      unarchive:
+        src: /tmp/yara/downloads/yara-forge/yara-forge-rules-core.zip
+        dest: /tmp/yara/downloads/yara-forge
+        remote_src: yes
+
+    - name: Rename yara-rules-core.yar to yara_rules.yar
+      command: mv /tmp/yara/downloads/yara-forge/packages/core/yara-rules-core.yar /tmp/yara/downloads/yara-forge/packages/core/yara_rules.yar
+
+    - name: Create /tmp/yara/rules directory
+      file:
+        path: /tmp/yara/rules
+        state: directory
+
+    - name: Move yara_rules.yar to /tmp/yara/rules
+      command: mv /tmp/yara/downloads/yara-forge/packages/core/yara_rules.yar /tmp/yara/rules/
+
+    - name: Restart wazuh-agent service
+      systemd:
+        name: wazuh-agent
+        state: restarted

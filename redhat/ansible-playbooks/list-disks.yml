@@ -1,0 +1,12 @@
+---
+- name: Gathering Disk Info
+  hosts: all
+  gather_facts: no
+  tasks:
+    - name: Display Disk Information
+      ansible.builtin.shell: lsblk
+      register: disk_info
+
+    - name: Print Disk info
+      debug:
+        var: disk_info.stdout_lines

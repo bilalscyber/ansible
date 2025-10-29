@@ -1,0 +1,16 @@
+---
+- name: Update all packages
+  hosts: all
+  become: yes
+
+  tasks:
+    - name: Update all packages on Ubuntu
+      apt:
+        upgrade: dist
+      when: ansible_os_family == "Debian"
+
+    - name: Update all packages on Red Hat
+      yum:
+        name: '*'
+        state: latest
+      when: ansible_os_family == "RedHat"

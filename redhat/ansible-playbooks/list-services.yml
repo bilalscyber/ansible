@@ -1,0 +1,12 @@
+---
+- name: Gathering Disk Info
+  hosts: all
+  gather_facts: no
+  tasks:
+    - name: Collect system services
+      service_facts:
+      register: services_state
+
+    - name: Debug
+      debug:
+        var: services_state

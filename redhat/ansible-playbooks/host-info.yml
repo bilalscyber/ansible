@@ -1,0 +1,60 @@
+---
+- name: Gather and display system information
+  hosts: all
+  gather_facts: yes
+
+  tasks:
+    - name: Date
+      debug:
+        msg: "Date: {{ ansible_date_time['date'] }}"
+
+    - name: Display hostname
+      debug:
+        msg: "Host: {{ ansible_facts['hostname'] }}"
+
+    - name: Current User
+      debug:
+        msg: "User: {{ ansible_env['LOGNAME'] }}"
+
+    - name: IP
+      debug:
+        msg: "IP: {{ ansible_default_ipv4['address'] }}"
+
+    - name: MAC
+      debug:
+        msg: "MAC: {{ ansible_default_ipv4['macaddress'] }}"
+
+    - name: Display OS and OS version
+      debug:
+        msg: "OS: {{ ansible_lsb['description'] }}"
+
+    - name: Display total RAM
+      debug:
+        msg: "RAM: {{ ansible_facts['memtotal_mb'] }} MB"
+
+    - name: Display CPU information
+      debug:
+        msg: "CPU: {{ ansible_facts['processor_cores'] }} core(s), {{ ansible_facts['processor'][0] }}"
+
+    - name: Display Python version
+      debug:
+        msg: "Python Version: {{ ansible_facts['python_version'] }}"
+
+    - name: Display SSH version
+      command: ssh -V
+      register: ssh_version_output
+      ignore_errors: yes
+
+    - name: Display SSH version output
+      debug:
+        msg: "SSH Version: {{ ssh_version_output.stderr | default('SSH not found') }}"
+
+    - name: Looking for Wazuh agent
+      find:
+        paths: /var/ossec/bin
+        patterns: "*ossec"
+      register: agent
+
+    - name: ">>>>>>>>>>>>>>"
+      debug:
+        msg: "Wazuh Agent: {{ agent.matched }}"

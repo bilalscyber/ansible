@@ -1,0 +1,14 @@
+---
+- name: Restart firewalld service on Linux server
+  hosts: all
+  become: true
+  tasks:
+    - name: Ensure firewalld is installed
+      package:
+        name: firewalld
+        state: present
+
+    - name: Restart firewalld service
+      service:
+        name: firewalld
+        state: restarted

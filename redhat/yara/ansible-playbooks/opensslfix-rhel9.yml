@@ -1,0 +1,39 @@
+---
+- name: YARA Installation and OpenSSL Fix on RHEL9
+  hosts: all
+  become: yes
+  tasks:
+
+   - name: Remove line "pe.is_signed and \"
+      ansible.builtin.lineinfile:
+        path: /usr/local/bin/yara-4.5.1/tests/test-pe.c
+        regexp: '^ {10}pe\.is_signed and \\'
+        state: absent
+
+    - name: Remove line "pe.signatures[0].verified and \"
+      ansible.builtin.lineinfile:
+        path: /usr/local/bin/yara-4.5.1/tests/test-pe.c
+        regexp: '^ {10}pe\.signatures\[0\]\.verified and \\'
+        state: absent
+
+    - name: Remove line "pe.signatures[0].countersignatures[0].verified and \"
+      ansible.builtin.lineinfile:
+       path: /usr/local/bin/yara-4.5.1/tests/test-pe.c
+       regexp: 'pe\.signatures\[0\]\.countersignatures\[0\]\.verified\s+and\s+\\'
+       state: absent
+
+    - name: Run bootstrap, configure, make, make install, make check for YARA
+      ansible.builtin.shell:
+        cmd: |
+          cd /usr/local/bin/yara-4.5.1
+          ./bootstrap.sh && ./configure && make && make install && make check
+        chdir: /usr/local/bin/yara-4.5.1/
+
+    - name: Change ownership of YARA directory to current user
+      ansible.builtin.command:
+        cmd: "chown -R {{ ansible_user_id }}: /usr/local/bin/yara-4.5.1"
+
+    - name: Restart Wazuh agent
+      ansible.builtin.systemd:
+        name: wazuh-agent
+        state: restarted

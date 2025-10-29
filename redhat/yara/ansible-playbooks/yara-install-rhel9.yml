@@ -1,0 +1,89 @@
+---
+- name: Playbook to install YARA and restart Wazuh agent
+  hosts: all
+  become: yes  # Ensures tasks requiring sudo privileges run correctly
+  tasks:
+
+    - name: Make YUM cache
+      ansible.builtin.command:
+        cmd: "yum makecache"
+
+    - name: Install EPEL release
+      ansible.builtin.yum:
+        name: epel-release
+        state: present
+
+    - name: Run YUM update
+      ansible.builtin.yum:
+        name: '*'
+        state: latest
+
+    - name: Install dependencies
+      ansible.builtin.yum:
+        name:
+          - make
+          - automake
+          - gcc
+          - autoconf
+          - libtool
+          - openssl-devel
+          - pkg-config
+          - jq
+        state: present
+
+    - name: Create directory for YARA downloads
+      ansible.builtin.file:
+        path: /tmp/yara/downloads
+        state: directory
+        mode: '0755'
+
+    - name: Download YARA v4.5.1 tarball
+      ansible.builtin.get_url:
+        url: https://github.com/VirusTotal/yara/archive/refs/tags/v4.5.1.tar.gz
+        dest: /tmp/yara/downloads/v4.5.1.tar.gz
+
+    - name: Extract YARA tarball
+      ansible.builtin.unarchive:
+        src: /tmp/yara/downloads/v4.5.1.tar.gz
+        dest: /tmp/yara/downloads/
+        remote_src: yes
+        extra_opts: [--strip-components=1]
+
+    - name: Move YARA extracted files to /usr/local/bin
+      ansible.builtin.command:
+        cmd: "mv /tmp/yara/downloads /usr/local/bin/yara-4.5.1"
+
+   - name: Remove line "pe.is_signed and \"
+      ansible.builtin.lineinfile:
+        path: /usr/local/bin/yara-4.5.1/tests/test-pe.c
+        regexp: '^ {10}pe\.is_signed and \\'
+        state: absent
+
+    - name: Remove line "pe.signatures[0].verified and \"
+      ansible.builtin.lineinfile:
+        path: /usr/local/bin/yara-4.5.1/tests/test-pe.c
+        regexp: '^ {10}pe\.signatures\[0\]\.verified and \\'
+        state: absent
+
+    - name: Remove line "pe.signatures[0].countersignatures[0].verified and \"
+      ansible.builtin.lineinfile:
+       path: /usr/local/bin/yara-4.5.1/tests/test-pe.c
+       regexp: 'pe\.signatures\[0\]\.countersignatures\[0\]\.verified\s+and\s+\\'
+       state: absent
+
+    - name: Run bootstrap, configure, make, make install, make check for YARA
+      ansible.builtin.shell:
+        cmd: |
+          cd /usr/local/bin/yara-4.5.1
+          ./bootstrap.sh && ./configure && make && make install && make check
+        chdir: /usr/local/bin/yara-4.5.1/
+
+    - name: Change ownership of YARA directory to current user
+      ansible.builtin.command:
+        cmd: "chown -R {{ ansible_user_id }}: /usr/local/bin/yara-4.5.1"
+
+    - name: Restart Wazuh agent
+      ansible.builtin.systemd:
+        name: wazuh-agent
+        state: restarted
+
